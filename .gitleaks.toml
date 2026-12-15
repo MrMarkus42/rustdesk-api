@@ -1,0 +1,8 @@
+title = "rustdesk-api"
+[extend]
+useDefault = true
+
+# Nur Historie: kompilierter Web-Client des Originals (entfernt in v2.7.3), README-Beispiele, Test-Schlüssel
+[[allowlists]]
+description = "Altlasten des Originals"
+paths = ['''^resources/web2?/''', '''^README[^/]*\.md$''', '''^lib/jwt/jwt_test\.go''']

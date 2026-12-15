@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Freigabe-Prüfungen: laufen vor jedem Release. Jeder Fehler bricht ab.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+step() { printf '\n== %s\n' "$*"; }
+
+step "Secret-Scan (gitleaks, ganze Historie)"
+gitleaks git --no-banner --redact=100 -c .gitleaks.toml .
+
+step "Module, Build, vet, Tests"
+go mod verify
+go build -o /dev/null ./cmd/apimain.go
+go vet ./http/... ./service/... ./model/... ./cmd/... ./lib/jwt/... ./config/...
+go test ./config/... ./lib/jwt/... ./model/... ./utils/... ./service/... ./http/...
+
+step "Schwachstellen (govulncheck)"
+go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+
+step "Statische Analyse (gosec, ab Schweregrad hoch; Ausnahmen begründet in SECURITY.md)"
+gosec -quiet -severity high -exclude=G115,G404,G402,G704,G101 -exclude-dir=docs ./...
+echo; echo "Alle Prüfungen bestanden."
